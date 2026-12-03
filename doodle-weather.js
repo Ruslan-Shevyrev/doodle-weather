@@ -376,24 +376,4 @@
       if (weather) $.data(this, key, weather);
     });
   };
-
-  $.fn.doodleRain = function (settings) {
-    const options = settings || {};
-    return this.doodleWeather({
-      effect: 'rain',
-      intensity: options.intensity ?? (Number.isFinite(options.strength) ? options.strength / 40 : defaults.intensity),
-      wind: options.wind,
-      fog: options.fog,
-      fogIntensity: options.fogIntensity,
-      sunlight: options.sunlight,
-      sunlightIntensity: options.sunlightIntensity,
-      sunlightPosition: options.sunlightPosition,
-      moonlight: options.moonlight,
-      moonlightIntensity: options.moonlightIntensity,
-      moonlightPosition: options.moonlightPosition,
-      lightning: options.lightning,
-      lightningFrequency: options.lightningFrequency,
-      lightningFlash: options.lightningFlash
-    });
-  };
 })(jQuery);

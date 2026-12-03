@@ -52,8 +52,6 @@ $('.hero').doodleWeather('destroy');
 
 Animations pause while the tab is hidden and while the system's reduced-motion preference is enabled.
 
-The original `doodleRain()` method remains available as a convenience alias. It accepts `fog`, `fogIntensity`, `sunlight`, `sunlightIntensity`, `sunlightPosition`, `moonlight`, `moonlightIntensity`, `moonlightPosition`, `lightning`, `lightningFrequency`, `lightningFlash`, `wind` (pixels per second), and `intensity`. The old `strength` setting maps to `intensity` by dividing by 40 when `intensity` is omitted. The original `size` and `sizeKoef` options were retired.
-
 <table>
   <tr>
     <td valign="center" width="49%"><img src="https://github.com/Ruslan-Shevyrev/Ruslan-Shevyrev/blob/main/logoRS/logo_mini.gif" alt="RS"></td>
