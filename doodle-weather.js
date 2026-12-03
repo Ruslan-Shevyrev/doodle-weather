@@ -67,7 +67,7 @@
     const mist = fogIntensity > 0 ? Array.from({ length: 10 }, () => ({
       x: Math.random(),
       y: random(0.72, 1.02),
-      spread: random(0.18, 0.38),
+      spread: random(0.26, 0.46),
       depth: random(0.1, 0.24),
       speed: random(0.7, 1.3),
       phase: random(0, Math.PI * 2)
@@ -77,9 +77,24 @@
     let width = 0;
     let height = 0;
     let ratio = 0;
+    let fogBase = null;
     const boltInterval = lightning ? 60 / options.lightningFrequency : Infinity;
     let nextBolt = boltInterval * random(0.5, 1.5);
     let bolt = null;
+
+    // Reuse one soft sprite for the larger flakes throughout the animation.
+    let softFlake;
+    if (snow) {
+      softFlake = doc.createElement('canvas');
+      softFlake.width = softFlake.height = 32;
+      const brush = softFlake.getContext('2d');
+      const edge = brush.createRadialGradient(16, 16, 0, 16, 16, 16);
+      edge.addColorStop(0, '#fff');
+      edge.addColorStop(0.58, 'rgba(255, 255, 255, 0.96)');
+      edge.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      brush.fillStyle = edge;
+      brush.fillRect(0, 0, 32, 32);
+    }
 
     function makeParticle(y) {
       return {
@@ -112,6 +127,12 @@
           light.gradient.addColorStop(stop, light.colors[index]);
         });
       }
+      if (fogIntensity > 0 && height > 0) {
+        fogBase = ctx.createLinearGradient(0, height * 0.52, 0, height);
+        fogBase.addColorStop(0, 'rgba(213, 225, 239, 0)');
+        fogBase.addColorStop(0.45, 'rgba(213, 225, 239, 0.035)');
+        fogBase.addColorStop(1, 'rgba(213, 225, 239, 0.20)');
+      }
       particles.length = 0;
       const count = !precipitation ? 0 : Math.min(650, Math.round(width * height / 1400 * options.intensity));
       for (let i = 0; i < count; i++) particles.push(makeParticle(random(0, height)));
@@ -130,7 +151,10 @@
 
         ctx.globalAlpha = particle.opacity;
         ctx.beginPath();
-        if (snow) {
+        if (snow && particle.size >= 2.5) {
+          const radius = particle.size * 1.12;
+          ctx.drawImage(softFlake, particle.x - radius, particle.y - radius, radius * 2, radius * 2);
+        } else if (snow) {
           ctx.fillStyle = '#fff';
           ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
           ctx.fill();
@@ -151,6 +175,11 @@
     }
 
     function drawFog(dt) {
+      ctx.save();
+      ctx.globalAlpha = fogIntensity;
+      ctx.fillStyle = fogBase;
+      ctx.fillRect(0, height * 0.52, width, height * 0.48);
+      ctx.restore();
       // Keep the mist slow even at wind speeds intended for rain.
       const wind = Math.max(-45, Math.min(45, options.wind / 20));
       for (const cloud of mist) {
@@ -164,8 +193,8 @@
         ctx.translate(cloud.x * width, (cloud.y + Math.sin(cloud.phase) * 0.022) * height);
         ctx.scale(cloud.spread * width, cloud.depth * height);
         const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-        glow.addColorStop(0, 'rgba(221, 231, 244, 0.17)');
-        glow.addColorStop(0.45, 'rgba(213, 225, 239, 0.09)');
+        glow.addColorStop(0, 'rgba(221, 231, 244, 0.085)');
+        glow.addColorStop(0.45, 'rgba(213, 225, 239, 0.04)');
         glow.addColorStop(1, 'rgba(213, 225, 239, 0)');
         ctx.globalAlpha = fogIntensity;
         ctx.fillStyle = glow;
@@ -187,39 +216,45 @@
       return branch;
     }
 
-    function strokePath(points, coreWidth, alpha) {
-      ctx.beginPath();
-      ctx.moveTo(...points[0]);
-      for (let i = 1; i < points.length; i++) ctx.lineTo(...points[i]);
-
-      ctx.globalAlpha = alpha * 0.45;
-      ctx.strokeStyle = '#879dff';
-      ctx.shadowColor = '#a5b8ff';
-      ctx.shadowBlur = 12;
-      ctx.lineWidth = coreWidth + 2;
-      ctx.stroke();
-
-      ctx.globalAlpha = alpha;
-      ctx.strokeStyle = '#f2f5ff';
-      ctx.shadowBlur = 0;
-      ctx.lineWidth = coreWidth;
-      ctx.stroke();
+    function taperedPath(points, width) {
+      const path = new Path2D();
+      const opposite = [];
+      for (let i = 0; i < points.length; i++) {
+        const [x, y] = points[i];
+        const prev = points[Math.max(0, i - 1)];
+        const next = points[Math.min(points.length - 1, i + 1)];
+        const dx = next[0] - prev[0];
+        const dy = next[1] - prev[1];
+        const radius = width * 0.5 * (1 - i / (points.length - 1));
+        const scale = radius / Math.hypot(dx, dy);
+        if (i === 0) path.moveTo(x + dy * scale, y - dx * scale);
+        else path.lineTo(x + dy * scale, y - dx * scale);
+        opposite.push([x - dy * scale, y + dx * scale]);
+      }
+      for (const point of opposite.reverse()) path.lineTo(...point);
+      path.closePath();
+      return path;
     }
 
     function drawLightning(dt) {
       nextBolt -= dt;
       if (nextBolt <= 0) {
         const points = [[random(width * 0.2, width * 0.8), 0]];
+        const spread = Math.min(width * 0.045, 28);
         for (let i = 1; i <= 14; i++) {
           const [x, y] = points[i - 1];
-          points.push([x + random(-28, 28), y + random(0.6, 1.4) * height / 22]);
+          points.push([x + random(-spread, spread), y + random(0.6, 1.4) * height / 22]);
         }
         const direction = Math.random() < 0.5 ? -1 : 1;
         const branches = [
           makeBranch(points, Math.floor(random(3, 6)), direction),
           makeBranch(points, Math.floor(random(7, 10)), -direction)
         ];
-        bolt = { points, branches, remaining: 0.34 };
+        bolt = {
+          core: taperedPath(points, 2.6),
+          branches: branches.map(branch => taperedPath(branch, 1.4)),
+          remaining: 0.34
+        };
         nextBolt += boltInterval * random(0.5, 1.5);
         if (flashLayer) {
           flashAnimation?.cancel();
@@ -232,11 +267,14 @@
       if (!bolt) return;
 
       ctx.save();
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
       const alpha = bolt.remaining / 0.34;
-      for (const branch of bolt.branches) strokePath(branch, 0.9, alpha * 0.65);
-      strokePath(bolt.points, 1.7, alpha);
+      ctx.fillStyle = '#f2f5ff';
+      ctx.shadowColor = '#a5b8ff';
+      ctx.shadowBlur = 6;
+      ctx.globalAlpha = alpha * 0.65;
+      for (const branch of bolt.branches) ctx.fill(branch);
+      ctx.globalAlpha = alpha;
+      ctx.fill(bolt.core);
       ctx.restore();
       bolt.remaining -= dt;
       if (bolt.remaining <= 0) bolt = null;
