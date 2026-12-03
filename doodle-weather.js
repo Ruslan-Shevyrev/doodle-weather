@@ -2,7 +2,7 @@
   'use strict';
 
   const key = 'doodleWeather';
-  const defaults = { effect: 'rain', intensity: 0.5, wind: 0, lightning: false };
+  const defaults = { effect: 'rain', intensity: 0.5, wind: 0, lightning: false, lightningFrequency: 7, lightningFlash: 0.06 };
   const random = (min, max) => min + Math.random() * (max - min);
 
   function createWeather(target, options) {
@@ -15,7 +15,7 @@
 
     const motion = win.matchMedia('(prefers-reduced-motion: reduce)');
     const snow = options.effect === 'snow';
-    const lightning = !snow && options.lightning === true;
+    const lightning = !snow && options.lightning === true && options.lightningFrequency > 0;
     const originalPosition = target.style.position;
     const positionChanged = !fullscreen && win.getComputedStyle(target).position === 'static';
 
@@ -32,13 +32,30 @@
     });
     (fullscreen ? doc.body : target).appendChild(canvas);
 
+    let flashLayer = null;
+    let flashAnimation = null;
+    if (lightning && options.lightningFlash > 0) {
+      flashLayer = doc.createElement('div');
+      flashLayer.setAttribute('aria-hidden', 'true');
+      Object.assign(flashLayer.style, {
+        position: 'fixed',
+        inset: '0',
+        pointerEvents: 'none',
+        backgroundColor: '#dbe6ff',
+        opacity: '0',
+        zIndex: '10000'
+      });
+      doc.body.appendChild(flashLayer);
+    }
+
     const particles = [];
     let frame = null;
     let previous = null;
     let width = 0;
     let height = 0;
     let ratio = 0;
-    let nextBolt = random(4, 9);
+    const boltInterval = lightning ? 60 / options.lightningFrequency : Infinity;
+    let nextBolt = boltInterval * random(0.5, 1.5);
     let bolt = null;
 
     function makeParticle(y) {
@@ -86,17 +103,51 @@
           ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
           ctx.fill();
         } else {
-          ctx.strokeStyle = '#c0d7f2';
+          const tailX = particle.x - drift / particle.speed * particle.size;
+          const tailY = particle.y - particle.size;
+          const trail = ctx.createLinearGradient(tailX, tailY, particle.x, particle.y);
+          trail.addColorStop(0, 'rgba(192, 215, 242, 0)');
+          trail.addColorStop(1, '#c0d7f2');
+          ctx.strokeStyle = trail;
           ctx.lineWidth = 1;
-          ctx.moveTo(particle.x, particle.y);
-          ctx.lineTo(
-            particle.x - drift / particle.speed * particle.size,
-            particle.y - particle.size
-          );
+          ctx.moveTo(tailX, tailY);
+          ctx.lineTo(particle.x, particle.y);
           ctx.stroke();
         }
       }
       ctx.globalAlpha = 1;
+    }
+
+    function makeBranch(points, start, direction) {
+      const branch = [points[start]];
+      const spread = Math.min(width * 0.045, 30);
+      for (let i = 0; i < 5; i++) {
+        const [x, y] = branch[i];
+        branch.push([
+          x + direction * random(spread * 0.35, spread) + random(-spread / 3, spread / 3),
+          y + random(0.5, 1.15) * height / 28
+        ]);
+      }
+      return branch;
+    }
+
+    function strokePath(points, coreWidth, alpha) {
+      ctx.beginPath();
+      ctx.moveTo(...points[0]);
+      for (let i = 1; i < points.length; i++) ctx.lineTo(...points[i]);
+
+      ctx.globalAlpha = alpha * 0.45;
+      ctx.strokeStyle = '#879dff';
+      ctx.shadowColor = '#a5b8ff';
+      ctx.shadowBlur = 12;
+      ctx.lineWidth = coreWidth + 2;
+      ctx.stroke();
+
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = '#f2f5ff';
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = coreWidth;
+      ctx.stroke();
     }
 
     function drawLightning(dt) {
@@ -107,21 +158,29 @@
           const [x, y] = points[i - 1];
           points.push([x + random(-28, 28), y + random(0.6, 1.4) * height / 22]);
         }
-        bolt = { points, remaining: 0.34 };
-        nextBolt = random(5, 12);
+        const direction = Math.random() < 0.5 ? -1 : 1;
+        const branches = [
+          makeBranch(points, Math.floor(random(3, 6)), direction),
+          makeBranch(points, Math.floor(random(7, 10)), -direction)
+        ];
+        bolt = { points, branches, remaining: 0.34 };
+        nextBolt += boltInterval * random(0.5, 1.5);
+        if (flashLayer) {
+          flashAnimation?.cancel();
+          flashAnimation = flashLayer.animate(
+            [{ opacity: options.lightningFlash }, { opacity: 0 }],
+            { duration: 150, easing: 'ease-out' }
+          );
+        }
       }
       if (!bolt) return;
 
       ctx.save();
-      ctx.globalAlpha = bolt.remaining / 0.34;
-      ctx.strokeStyle = '#e5eaff';
-      ctx.shadowColor = '#a5b8ff';
-      ctx.shadowBlur = 13;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(...bolt.points[0]);
-      for (const point of bolt.points.slice(1)) ctx.lineTo(...point);
-      ctx.stroke();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      const alpha = bolt.remaining / 0.34;
+      for (const branch of bolt.branches) strokePath(branch, 0.9, alpha * 0.65);
+      strokePath(bolt.points, 1.7, alpha);
       ctx.restore();
       bolt.remaining -= dt;
       if (bolt.remaining <= 0) bolt = null;
@@ -141,6 +200,8 @@
 
     function stop() {
       if (frame !== null) win.cancelAnimationFrame(frame);
+      flashAnimation?.cancel();
+      flashAnimation = null;
       frame = null;
       previous = null;
       bolt = null;
@@ -165,6 +226,7 @@
         doc.removeEventListener('visibilitychange', syncPlayback);
         motion.removeEventListener('change', syncPlayback);
         canvas.remove();
+        flashLayer?.remove();
         if (positionChanged && target.style.position === 'relative') {
           target.style.position = originalPosition;
         }
@@ -188,6 +250,12 @@
     options.intensity = Number.isFinite(options.intensity)
       ? Math.max(0, Math.min(1, options.intensity))
       : defaults.intensity;
+    options.lightningFrequency = Number.isFinite(options.lightningFrequency)
+      ? Math.max(0, Math.min(60, options.lightningFrequency))
+      : defaults.lightningFrequency;
+    options.lightningFlash = Number.isFinite(options.lightningFlash)
+      ? Math.max(0, Math.min(0.15, options.lightningFlash))
+      : defaults.lightningFlash;
     options.wind = Number.isFinite(options.wind) ? options.wind : defaults.wind;
 
     return this.each(function () {
@@ -204,7 +272,9 @@
       effect: 'rain',
       intensity: options.intensity ?? (Number.isFinite(options.strength) ? options.strength / 40 : defaults.intensity),
       wind: options.wind,
-      lightning: options.lightning
+      lightning: options.lightning,
+      lightningFrequency: options.lightningFrequency,
+      lightningFlash: options.lightningFlash
     });
   };
 })(jQuery);
