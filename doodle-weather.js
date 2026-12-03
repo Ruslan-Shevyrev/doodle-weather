@@ -15,7 +15,9 @@
 
     const motion = win.matchMedia('(prefers-reduced-motion: reduce)');
     const snow = options.effect === 'snow';
-    const lightning = !snow && options.lightning === true && options.lightningFrequency > 0;
+    const fogOnly = options.effect === 'fog';
+    const fogIntensity = fogOnly || options.fog === true ? options.fogIntensity : 0;
+    const lightning = options.effect === 'rain' && options.lightning === true && options.lightningFrequency > 0;
     const originalPosition = target.style.position;
     const positionChanged = !fullscreen && win.getComputedStyle(target).position === 'static';
 
@@ -49,6 +51,14 @@
     }
 
     const particles = [];
+    const mist = fogIntensity > 0 ? Array.from({ length: 10 }, () => ({
+      x: Math.random(),
+      y: random(0.72, 1.02),
+      spread: random(0.18, 0.38),
+      depth: random(0.1, 0.24),
+      speed: random(0.7, 1.3),
+      phase: random(0, Math.PI * 2)
+    })) : [];
     let frame = null;
     let previous = null;
     let width = 0;
@@ -81,7 +91,7 @@
       canvas.height = Math.round(height * ratio);
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       particles.length = 0;
-      const count = Math.min(650, Math.round(width * height / 1400 * options.intensity));
+      const count = fogOnly ? 0 : Math.min(650, Math.round(width * height / 1400 * options.intensity));
       for (let i = 0; i < count; i++) particles.push(makeParticle(random(0, height)));
       bolt = null;
     }
@@ -116,6 +126,30 @@
         }
       }
       ctx.globalAlpha = 1;
+    }
+
+    function drawFog(dt) {
+      // Keep the mist slow even at wind speeds intended for rain.
+      const wind = Math.max(-45, Math.min(45, options.wind / 20));
+      for (const cloud of mist) {
+        const drift = options.wind === 0 ? 7 : wind;
+        cloud.x += drift * cloud.speed * dt / width;
+        cloud.phase += dt * 0.3;
+        if (cloud.x < -cloud.spread) cloud.x = 1 + cloud.spread;
+        if (cloud.x > 1 + cloud.spread) cloud.x = -cloud.spread;
+
+        ctx.save();
+        ctx.translate(cloud.x * width, (cloud.y + Math.sin(cloud.phase) * 0.022) * height);
+        ctx.scale(cloud.spread * width, cloud.depth * height);
+        const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+        glow.addColorStop(0, 'rgba(221, 231, 244, 0.17)');
+        glow.addColorStop(0.45, 'rgba(213, 225, 239, 0.09)');
+        glow.addColorStop(1, 'rgba(213, 225, 239, 0)');
+        ctx.globalAlpha = fogIntensity;
+        ctx.fillStyle = glow;
+        ctx.fillRect(-1, -1, 2, 2);
+        ctx.restore();
+      }
     }
 
     function makeBranch(points, start, direction) {
@@ -192,7 +226,8 @@
       resize();
       ctx.clearRect(0, 0, width, height);
       if (width > 0 && height > 0) {
-        drawParticles(dt);
+        if (!fogOnly) drawParticles(dt);
+        if (fogIntensity > 0) drawFog(dt);
         if (lightning) drawLightning(dt);
       }
       frame = win.requestAnimationFrame(tick);
@@ -244,12 +279,15 @@
     }
 
     const options = $.extend({}, defaults, settings);
-    if (options.effect !== 'rain' && options.effect !== 'snow') {
-      throw new RangeError('Doodle Weather supports rain and snow.');
+    if (!['rain', 'snow', 'fog'].includes(options.effect)) {
+      throw new RangeError('Doodle Weather supports rain, snow, and fog.');
     }
     options.intensity = Number.isFinite(options.intensity)
       ? Math.max(0, Math.min(1, options.intensity))
       : defaults.intensity;
+    options.fogIntensity = Number.isFinite(options.fogIntensity)
+      ? Math.max(0, Math.min(1, options.fogIntensity))
+      : options.effect === 'fog' ? options.intensity : defaults.intensity;
     options.lightningFrequency = Number.isFinite(options.lightningFrequency)
       ? Math.max(0, Math.min(60, options.lightningFrequency))
       : defaults.lightningFrequency;
@@ -272,6 +310,8 @@
       effect: 'rain',
       intensity: options.intensity ?? (Number.isFinite(options.strength) ? options.strength / 40 : defaults.intensity),
       wind: options.wind,
+      fog: options.fog,
+      fogIntensity: options.fogIntensity,
       lightning: options.lightning,
       lightningFrequency: options.lightningFrequency,
       lightningFlash: options.lightningFlash

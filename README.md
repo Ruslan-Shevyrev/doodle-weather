@@ -1,6 +1,6 @@
 # Doodle Weather
 
-A jQuery plugin for animated rain, snow, and optional lightning over a page or an individual element.
+A jQuery plugin for animated rain, snow, fog, and optional lightning over a page or an individual element.
 
 ## Quick start
 
@@ -20,9 +20,11 @@ Use `$('body')` for the whole viewport or a selector such as `$('.hero')` to lim
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `effect` | `'rain'` | `'rain'` or `'snow'` |
-| `intensity` | `0.5` | Particle density from `0` to `1` |
-| `wind` | `0` | Horizontal drift in pixels per second. Negative values blow left, positive values blow right, and `0` is calm. Rain tilts with the wind. Try `400` for a visible rightward slant |
+| `effect` | `'rain'` | `'rain'`, `'snow'`, or `'fog'` |
+| `intensity` | `0.5` | Rain and snow density or default opacity in standalone fog mode, from `0` to `1` |
+| `fog` | `false` | Adds a layer of fog to rain or snow |
+| `fogIntensity` | `0.5` with rain or snow, `intensity` in standalone fog mode | Fog opacity from `0` to `1` |
+| `wind` | `0` | Horizontal drift in pixels per second. Negative values blow left, positive values blow right, and `0` is calm. Rain tilts with the wind. Try `400` for a visible rightward slant. Fog moves slowly in the same direction and drifts gently at `0` |
 | `lightning` | `false` | Enables occasional lightning with rain |
 | `lightningFrequency` | `7` | Average flashes per minute while the animation is running, from `0` (off) to `60`. Intervals vary randomly |
 | `lightningFlash` | `0.06` | Peak opacity of the brief page-wide glow, even when the rain is limited to an element. Use `0` to turn off the glow or up to `0.15` for a brighter flash |
@@ -30,10 +32,11 @@ Use `$('body')` for the whole viewport or a selector such as `$('.hero')` to lim
 Call the plugin again to replace an existing effect. Call `destroy` before removing a target to stop the animation and remove the overlay.
 
 ```js
-$('.hero').doodleWeather({ effect: 'snow', intensity: 0.4, wind: 20 });
+$('body').doodleWeather({ effect: 'rain', lightning: true, fog: true, fogIntensity: 0.35 });
+$('.hero').doodleWeather({ effect: 'fog', intensity: 0.6, wind: -250 });
 $('.hero').doodleWeather('destroy');
 ```
 
 Animations pause while the tab is hidden and while the system's reduced-motion preference is enabled.
 
-The original `doodleRain()` method remains available as a convenience alias. It accepts `lightning`, `lightningFrequency`, `lightningFlash`, `wind` (pixels per second), and `intensity`. The old `strength` setting maps to `intensity` by dividing by 40 when `intensity` is omitted. The original `size` and `sizeKoef` options were retired.
+The original `doodleRain()` method remains available as a convenience alias. It accepts `fog`, `fogIntensity`, `lightning`, `lightningFrequency`, `lightningFlash`, `wind` (pixels per second), and `intensity`. The old `strength` setting maps to `intensity` by dividing by 40 when `intensity` is omitted. The original `size` and `sizeKoef` options were retired.
