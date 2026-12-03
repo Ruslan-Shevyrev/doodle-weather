@@ -1,221 +1,210 @@
-(function($) {
+(function ($) {
+  'use strict';
 
-   $.fn.doodleRain=function(option){
-  
-	let setting={size: 5, wind: 0, sizeKoef: 5, strength: 20};
-	let dropCSS = 	{"position": "fixed",
-					 //"width": "3px",
-					 //"height": "15px",
-					 "top": "-50px",
-					 "background-color": "gray",
-					 "z-index": "9999",
-					 //"border-radius": "32% 68% 0% 100% / 19% 100% 0% 81% ",
-					 "border-radius": "40% 60% 46% 54% / 78% 77% 23% 22%",
-					 //"box-shadow": "inset 10px 10px 10px rgba(0,0,0,0.05),15px 25px 10px rgba(0,0,0,0.1),15px 20px 20px rgba(0,0,0,0.05),inset -10px -10px 15px rgba(255,255,255,0.9)"
-					};
-	let lightningCSS = {"position":"absolute","width": "400","height": "300","top": "0","left":"0","background": "transparent","background-color": "transparent","background-image": "none"};
-	let lightningEnd = true;
-	let w = 0;
-	let h = 0;
-	
-	
-	function randomNumber(min, max) {
-		return Math.floor(Math.random() * (max - min + 1) + min);
-	}
-	
-	function random(min, max) {
-		return Math.random() * (max - min + 1) + min;
-	}
-	
-	
-	if (option){$.extend(setting,option);}
-	var $this = $(this);
-	
-    return this.each(function(){
+  const key = 'doodleWeather';
+  const defaults = { effect: 'rain', intensity: 0.5, wind: 0, lightning: false };
+  const random = (min, max) => min + Math.random() * (max - min);
 
-		/*	function drawLightning() {
-			  for (var i = 0; i < lightning.length; i++) {
-				var light = lightning[i];
+  function createWeather(target, options) {
+    const doc = target.ownerDocument;
+    const win = doc.defaultView;
+    const fullscreen = target === doc.body || target === doc.documentElement;
+    const canvas = doc.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
-				light.path.push({
-				  x: light.path[light.path.length - 1].x + (random(0, light.xRange) - (light.xRange / 2)),
-				  y: light.path[light.path.length - 1].y + (random(0, light.yRange))
-				});
+    const motion = win.matchMedia('(prefers-reduced-motion: reduce)');
+    const snow = options.effect === 'snow';
+    const lightning = !snow && options.lightning === true;
+    const originalPosition = target.style.position;
+    const positionChanged = !fullscreen && win.getComputedStyle(target).position === 'static';
 
-				if (light.path.length > light.pathLimit) {
-				  lightning.splice(i, 1);
-				}
+    if (positionChanged) target.style.position = 'relative';
+    canvas.setAttribute('aria-hidden', 'true');
+    Object.assign(canvas.style, {
+      position: fullscreen ? 'fixed' : 'absolute',
+      inset: '0',
+      width: '100%',
+      height: '100%',
+      display: 'block',
+      pointerEvents: 'none',
+      zIndex: '9999'
+    });
+    (fullscreen ? doc.body : target).appendChild(canvas);
 
-				ctx3.strokeStyle = 'rgba(255, 255, 255, .1)';
-				ctx3.lineWidth = 3;
-				if (random(0, 15) === 0) {
-				  ctx3.lineWidth = 6;
-				}
-				if (random(0, 30) === 0) {
-				  ctx3.lineWidth = 8;
-				}
+    const particles = [];
+    let frame = null;
+    let previous = null;
+    let width = 0;
+    let height = 0;
+    let ratio = 0;
+    let nextBolt = random(4, 9);
+    let bolt = null;
 
-				ctx3.beginPath();
-				ctx3.moveTo(light.x, light.y);
-				for (var pc = 0; pc < light.path.length; pc++) {
-				  ctx3.lineTo(light.path[pc].x, light.path[pc].y);
-				}
-				if (Math.floor(random(0, 30)) === 1) { //to fos apo piso
-				  ctx3.fillStyle = 'rgba(255, 255, 255, ' + random(1, 3) / 100 + ')';
-				  ctx3.fillRect(0, 0, w, h);
-				}
-				ctx3.lineJoin = 'miter';
-				ctx3.stroke();
-			  }
-			};
+    function makeParticle(y) {
+      return {
+        x: random(0, width),
+        y,
+        speed: snow ? random(22, 78) : random(520, 950),
+        size: snow ? random(1, 3.4) : random(12, 29),
+        phase: random(0, Math.PI * 2),
+        opacity: random(0.35, 0.86)
+      };
+    }
 
-		function animateLightning() {
-		  clearCanvas3();
-		  lightTimeCurrent++;
-		  if (lightTimeCurrent >= lightTimeTotal) {
-			createLightning();
-			lightTimeCurrent = 0;
-			lightTimeTotal = 200;  //rand(100, 200)
-		  }
-		  drawLightning();
-		}*/
+    function resize() {
+      const box = canvas.getBoundingClientRect();
+      const scale = Math.min(win.devicePixelRatio || 1, 2);
+      if (box.width === width && box.height === height && scale === ratio) return;
 
-		function getRain(){
-				//console.log($('.drop').length)
-				let isLightning = randomNumber(1, 10);
-				for (let i=0; i<setting["strength"]; i++) {
-					let drop = $('<i class="drop"></i>');
-					drop.css(dropCSS);
-					let size = randomNumber(1, 3);
-					let speedKoef = randomNumber(1, 3);
-					drop.css("left", randomNumber(-$(window).height(), $(window).width())+"px");
-					drop.css("width", Math.floor(setting["size"]/size));
-					drop.css("height",Math.floor((setting["size"]*setting["sizeKoef"])-size));
-					drop.delay(i).animate({ top: $(window).height()+50, left: "+="+setting["wind"]},400*speedKoef,function() {this.remove();})
-					$this.append(drop);
-				}
-				
-				
-				if(isLightning===10 && lightningEnd===true){
-					lightningEnd = false;
-					let lightning = $('<canvas class="lightning" id="lightning"></canvas>');
-					lightning.css(lightningCSS);
-					//lightning.css("width", $(window).width());
-					lightning.css("height",$(window).height()-3);
-					lightning.css("left", randomNumber(0, $(window).width())+"px");
-					$this.append(lightning);
-					let lightningArr = [];
-					//console.log(lightning);
-					let ctx = lightning[0].getContext('2d');
-					//let ctx = document.getElementById("lightning").getContext('2d');
-					let lightTimeCurrent = 0;
-					let lightTimeTotal = 0;
-					
-					function createLightning() {
-						  let x = random(100, w - 100);
-						  let y = random(0, h / 4);
+      width = box.width;
+      height = box.height;
+      ratio = scale;
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      particles.length = 0;
+      const count = Math.min(650, Math.round(width * height / 1400 * options.intensity));
+      for (let i = 0; i < count; i++) particles.push(makeParticle(random(0, height)));
+      bolt = null;
+    }
 
-						  let createCount = random(1, 3);
-						  for (let i = 0; i < createCount; i++) {
-							single = {
-							  x: x,
-							  y: y,
-							  xRange: random(5, 30),
-							  yRange: random(10, 25),
-							  path: [{
-								x: x,
-								y: y
-							  }],
-							  pathLimit: random(40, 55)
-							};
-							lightningArr.push(single);
-						  }
-						};
-						
-					function drawLightning() {
-						  for (let i = 0; i < lightningArr.length; i++) {
-							let light = lightningArr[i];
+    function drawParticles(dt) {
+      for (const particle of particles) {
+        particle.phase += dt * 1.5;
+        const drift = options.wind + (snow ? Math.sin(particle.phase) * 24 : 0);
+        particle.x += drift * dt;
+        particle.y += particle.speed * dt;
+        if (particle.x < -32) particle.x = width + 32;
+        if (particle.x > width + 32) particle.x = -32;
+        if (particle.y > height + 32) Object.assign(particle, makeParticle(-32));
 
-							light.path.push({
-							  x: light.path[light.path.length - 1].x + (random(0, light.xRange) - (light.xRange / 2)),
-							  y: light.path[light.path.length - 1].y + (random(0, light.yRange))
-							});
+        ctx.globalAlpha = particle.opacity;
+        ctx.beginPath();
+        if (snow) {
+          ctx.fillStyle = '#fff';
+          ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.strokeStyle = '#c0d7f2';
+          ctx.lineWidth = 1;
+          ctx.moveTo(particle.x, particle.y);
+          ctx.lineTo(
+            particle.x - drift / particle.speed * particle.size,
+            particle.y - particle.size
+          );
+          ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
 
-							if (light.path.length > light.pathLimit) {
-							  lightningArr.splice(i, 1);
-							}
+    function drawLightning(dt) {
+      nextBolt -= dt;
+      if (nextBolt <= 0) {
+        const points = [[random(width * 0.2, width * 0.8), 0]];
+        for (let i = 1; i <= 14; i++) {
+          const [x, y] = points[i - 1];
+          points.push([x + random(-28, 28), y + random(0.6, 1.4) * height / 22]);
+        }
+        bolt = { points, remaining: 0.34 };
+        nextBolt = random(5, 12);
+      }
+      if (!bolt) return;
 
-							ctx.strokeStyle = 'rgba(255, 255, 255, .1)';
-							ctx.lineWidth = 3;
-							if (random(0, 15) === 0) {
-							  ctx.lineWidth = 6;
-							}
-							if (random(0, 30) === 0) {
-							  ctx.lineWidth = 8;
-							}
+      ctx.save();
+      ctx.globalAlpha = bolt.remaining / 0.34;
+      ctx.strokeStyle = '#e5eaff';
+      ctx.shadowColor = '#a5b8ff';
+      ctx.shadowBlur = 13;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(...bolt.points[0]);
+      for (const point of bolt.points.slice(1)) ctx.lineTo(...point);
+      ctx.stroke();
+      ctx.restore();
+      bolt.remaining -= dt;
+      if (bolt.remaining <= 0) bolt = null;
+    }
 
-							ctx.beginPath();
-							ctx.moveTo(light.x, light.y);
-							for (let pc = 0; pc < light.path.length; pc++) {
-							  ctx.lineTo(light.path[pc].x, light.path[pc].y);
-							}
-							if (Math.floor(random(0, 30)) === 1) {
-							  ctx.fillStyle = 'rgba(255, 255, 255, ' + random(1, 3) / 100 + ')';
-							  ctx.fillRect(0, 0, w, h);
-							}
-							ctx.lineJoin = 'miter';
-							ctx.stroke();
-						  }
-						};
-						function animateLightning() {
-							lightTimeCurrent++;
-							if (lightTimeCurrent >= lightTimeTotal) {
-								createLightning();
-								lightTimeCurrent = 0;
-								lightTimeTotal = 200;  //rand(100, 200)
-							}
-							drawLightning();
-						}
-					
-					function animloop() {
-					  animateLightning();
-					  requestAnimationFrame(animloop);
-					}
-					animloop();
-					
-					function remove(){
-						$('#lightning').remove();
-						lightningEnd = true;
-					};
-					
-					setTimeout(remove, 1000);
-					//$('#lightning').remove();
-					
-				}
-				setTimeout(getRain, 1);
-		}
-    /*  if (option){$.extend(setting,option);}
-		 
-	  //for (let i=0; i<200; i++) {
+    function tick(time) {
+      const dt = previous === null ? 0 : Math.min((time - previous) / 1000, 0.05);
+      previous = time;
+      resize();
+      ctx.clearRect(0, 0, width, height);
+      if (width > 0 && height > 0) {
+        drawParticles(dt);
+        if (lightning) drawLightning(dt);
+      }
+      frame = win.requestAnimationFrame(tick);
+    }
 
-			  i++;
-		  	 // let drop = $('<i class="rain" style="left: '+random(-2000, 2000)+'px;transform: translate3d(0, 0, 0);animation-delay: '+(0.01 * i)+'s"></i>');
-			  let drop = $('<i class="rain"></i>');
-			  drop.css(dropCSS);
-			  drop.css("left", random(-2000, 2000)+"px");
-			//  animate_loop = function() {
-				  drop.delay(10*i).animate({ top: 1000, left: drop.css("left")+200},1200)
-				  //,function(){
-             //           animate_loop();
-			//	});
-			//  }
-			//animate_loop();  
-			//$(this).html($(this).html()+'<i class="rain" style="left: '+random(-2000, 2000)+'px;transform: translate3d(0, 0, 0);animation-delay: '+(0.01 * i)+'s"></i>');
-			//  $(this).html($(this).html()+drop);
-			$(this).append(drop);*/
-			//setInterval(getRain, 1);
-			getRain();
-	  });
-	  new doodleRain(setting);
-   }
+    function stop() {
+      if (frame !== null) win.cancelAnimationFrame(frame);
+      frame = null;
+      previous = null;
+      bolt = null;
+    }
+
+    function syncPlayback() {
+      if (motion.matches || doc.hidden) {
+        stop();
+        ctx.clearRect(0, 0, width, height);
+      } else if (frame === null) {
+        frame = win.requestAnimationFrame(tick);
+      }
+    }
+
+    doc.addEventListener('visibilitychange', syncPlayback);
+    motion.addEventListener('change', syncPlayback);
+    syncPlayback();
+
+    return {
+      destroy() {
+        stop();
+        doc.removeEventListener('visibilitychange', syncPlayback);
+        motion.removeEventListener('change', syncPlayback);
+        canvas.remove();
+        if (positionChanged && target.style.position === 'relative') {
+          target.style.position = originalPosition;
+        }
+      }
+    };
+  }
+
+  $.fn.doodleWeather = function (settings) {
+    if (settings === 'destroy') {
+      return this.each(function () {
+        const current = $.data(this, key);
+        if (current) current.destroy();
+        $.removeData(this, key);
+      });
+    }
+
+    const options = $.extend({}, defaults, settings);
+    if (options.effect !== 'rain' && options.effect !== 'snow') {
+      throw new RangeError('Doodle Weather supports rain and snow.');
+    }
+    options.intensity = Number.isFinite(options.intensity)
+      ? Math.max(0, Math.min(1, options.intensity))
+      : defaults.intensity;
+    options.wind = Number.isFinite(options.wind) ? options.wind : defaults.wind;
+
+    return this.each(function () {
+      if (this.nodeType !== 1) return;
+      $(this).doodleWeather('destroy');
+      const weather = createWeather(this, options);
+      if (weather) $.data(this, key, weather);
+    });
+  };
+
+  $.fn.doodleRain = function (settings) {
+    const options = settings || {};
+    return this.doodleWeather({
+      effect: 'rain',
+      intensity: options.intensity ?? (Number.isFinite(options.strength) ? options.strength / 40 : defaults.intensity),
+      wind: options.wind,
+      lightning: options.lightning
+    });
+  };
 })(jQuery);

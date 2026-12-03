@@ -1,3 +1,17 @@
-# bak #
-############
+# Editor and backup files
 *.bak
+*.swp
+*~
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local dependencies and generated output
+node_modules/
+dist/
+coverage/
+*.log
