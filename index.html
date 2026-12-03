@@ -7,19 +7,26 @@
   <style>
     * { box-sizing: border-box; }
     body {
-      min-height: 100vh;
+      height: 100vh;
+      height: 100dvh;
       margin: 0;
       display: grid;
-      place-items: center;
-      padding: 1.25rem;
+      grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+      grid-template-rows: minmax(0, 1fr);
       color: #f3f6ff;
       background: radial-gradient(ellipse at 52% 0%, #34496a, #141d30 55%, #0c1320);
       font: 1rem/1.5 system-ui, sans-serif;
     }
-    main { width: min(100%, 44rem); }
-    h1 { margin: 0 0 .5em; font: 400 clamp(3rem, 9vw, 6rem)/.95 Georgia, serif; }
+    main {
+      display: grid;
+      place-items: center;
+      min-width: 0;
+      padding: clamp(1rem, 4vw, 3rem);
+    }
+    h1 { margin: 0; font: 400 clamp(2.25rem, 5vw, 5rem)/1 Georgia, serif; }
     .preview {
-      min-height: 15rem;
+      width: min(100%, 44rem);
+      min-height: min(22rem, 65dvh);
       display: grid;
       place-items: center;
       overflow: hidden;
@@ -30,9 +37,24 @@
       text-align: center;
       padding: 1rem;
     }
-    form { display: grid; gap: 1rem; margin-top: 1rem; }
-    .settings { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem 1.5rem; }
-    label { display: inline-flex; align-items: center; gap: .5em; }
+    .panel {
+      min-height: 0;
+      overflow-y: auto;
+      padding: 1.25rem;
+      border-inline-start: 1px solid #526682;
+      background: #141f32;
+    }
+    form, .settings { display: grid; gap: 0.75rem; }
+    label {
+      min-height: 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      font-size: 0.9375rem;
+    }
+    label:has(input[type="checkbox"]) { justify-content: flex-start; }
+    input[type="range"] { width: 40%; }
     select, button {
       font: inherit;
       color: inherit;
@@ -44,30 +66,86 @@
     button { cursor: pointer; justify-self: start; }
     input { accent-color: #a8c8ff; }
     :focus-visible { outline: 2px solid #b9d6ff; outline-offset: 3px; }
+
+    .effect-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      min-width: 0;
+      padding-block: 0.5rem;
+      border-block-start: 1px solid #526682;
+    }
+    .effect-row label { gap: 0.25rem; }
+    .effect-row label:has(input[type="checkbox"]) { flex-shrink: 0; }
+    .effect-row .effect-value {
+      flex: 1;
+      min-width: 0;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: center;
+      font-size: 0.875rem;
+    }
+    .effect-row .effect-value input[type="range"] { width: 100%; margin-inline: 0; }
+    .effect-row select { width: 100%; padding-inline: 0.25rem; }
+
+    @media (max-width: 44rem) {
+      body { height: auto; min-height: 100dvh; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; }
+      .preview { min-height: 14rem; }
+      .panel { border-inline-start: 0; border-block-start: 1px solid #526682; }
+    }
   </style>
   <script defer src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
   <script defer src="doodle-weather.js"></script>
 </head>
 <body>
   <main>
-    <h1>Doodle Weather</h1>
-    <div class="preview" id="preview">Weather preview</div>
+    <div class="preview" id="preview">
+      <h1>Doodle Weather</h1>
+    </div>
+  </main>
+  <aside class="panel" aria-label="Weather settings">
     <form id="controls">
       <div class="settings">
-        <label>Effect <select id="effect"><option value="rain">Rain</option><option value="snow">Snow</option><option value="fog">Fog</option></select></label>
+        <label>Effect <select id="effect"><option value="rain">Rain</option><option value="snow">Snow</option><option value="fog">Fog</option><option value="sun">Sunlight</option><option value="moon">Moonlight</option></select></label>
         <label>Apply to <select id="target"><option value="preview">Preview</option><option value="page">Page</option></select></label>
         <label>Intensity <input id="intensity" type="range" min="0" max="1" step="0.05" value="0.6"></label>
-        <label><input id="fog" type="checkbox"> Add fog</label>
-        <label>Fog opacity <input id="fog-intensity" type="range" min="0" max="1" step="0.05" value="0.5" disabled></label>
-        <label>Wind <input id="wind" type="range" min="-900" max="900" step="50" value="0"></label>
-        <label><input id="lightning" type="checkbox"> Lightning</label>
-        <label>Lightning per minute <input id="lightning-frequency" type="range" min="0" max="60" step="1" value="7" disabled></label>
-        <label><input id="lightning-flash" type="checkbox" checked disabled> Page flash</label>
+        <div class="effect-row" role="group" aria-label="Fog settings">
+          <label><input id="fog" type="checkbox"> Fog</label>
+          <label class="effect-value">Opacity <input id="fog-intensity" type="range" min="0" max="1" step="0.05" value="0.5" disabled></label>
+        </div>
+        <div class="effect-row" role="group" aria-label="Sunlight settings">
+          <label><input id="sunlight" type="checkbox"> Sunlight</label>
+          <label class="effect-value">Brightness <input id="sunlight-intensity" type="range" min="0" max="1" step="0.05" value="0.5" disabled></label>
+          <label class="effect-value">Position
+            <select id="sunlight-position" disabled>
+              <option value="left">Left</option>
+              <option value="center">Center</option>
+              <option value="right" selected>Right</option>
+            </select>
+          </label>
+        </div>
+        <div class="effect-row" role="group" aria-label="Moonlight settings">
+          <label><input id="moonlight" type="checkbox"> Moonlight</label>
+          <label class="effect-value">Brightness <input id="moonlight-intensity" type="range" min="0" max="1" step="0.05" value="0.5" disabled></label>
+          <label class="effect-value">Position
+            <select id="moonlight-position" disabled>
+              <option value="left">Left</option>
+              <option value="center">Center</option>
+              <option value="right" selected>Right</option>
+            </select>
+          </label>
+        </div>
+        <label class="effect-row">Wind <input id="wind" type="range" min="-900" max="900" step="50" value="0"></label>
+        <div class="effect-row" role="group" aria-label="Lightning settings">
+          <label><input id="lightning" type="checkbox"> Lightning</label>
+          <label class="effect-value">Per minute <input id="lightning-frequency" type="range" min="0" max="60" step="1" value="7" disabled></label>
+          <label><input id="lightning-flash" type="checkbox" checked disabled> Page flash</label>
+        </div>
       </div>
       <button id="toggle" type="button">Stop effect</button>
     </form>
     <p id="status" role="status" hidden></p>
-  </main>
+  </aside>
   <script>
     document.addEventListener('DOMContentLoaded', function () {
       const status = document.querySelector('#status');
@@ -86,6 +164,12 @@
       const intensity = document.querySelector('#intensity');
       const fog = document.querySelector('#fog');
       const fogIntensity = document.querySelector('#fog-intensity');
+      const sunlight = document.querySelector('#sunlight');
+      const sunlightIntensity = document.querySelector('#sunlight-intensity');
+      const sunlightPosition = document.querySelector('#sunlight-position');
+      const moonlight = document.querySelector('#moonlight');
+      const moonlightIntensity = document.querySelector('#moonlight-intensity');
+      const moonlightPosition = document.querySelector('#moonlight-position');
       const wind = document.querySelector('#wind');
       const lightning = document.querySelector('#lightning');
       const lightningFrequency = document.querySelector('#lightning-frequency');
@@ -96,6 +180,15 @@
 
       function update() {
         $targets.doodleWeather('destroy');
+        const sunOnly = effect.value === 'sun';
+        const moonOnly = effect.value === 'moon';
+        intensity.disabled = sunOnly || moonOnly;
+        moonlight.disabled = moonOnly;
+        moonlightIntensity.disabled = !moonOnly && !moonlight.checked;
+        moonlightPosition.disabled = moonlightIntensity.disabled;
+        sunlight.disabled = sunOnly;
+        sunlightIntensity.disabled = !sunOnly && !sunlight.checked;
+        sunlightPosition.disabled = sunlightIntensity.disabled;
         fog.disabled = effect.value === 'fog';
         fogIntensity.disabled = fog.disabled || !fog.checked;
         lightning.disabled = effect.value !== 'rain';
@@ -107,6 +200,12 @@
             effect: effect.value,
             intensity: intensity.valueAsNumber,
             wind: wind.valueAsNumber,
+            sunlight: !sunlight.disabled && sunlight.checked,
+            sunlightIntensity: sunlightIntensity.disabled ? undefined : sunlightIntensity.valueAsNumber,
+            sunlightPosition: sunlightPosition.value,
+            moonlight: !moonlight.disabled && moonlight.checked,
+            moonlightIntensity: moonlightIntensity.disabled ? undefined : moonlightIntensity.valueAsNumber,
+            moonlightPosition: moonlightPosition.value,
             fog: !fog.disabled && fog.checked,
             fogIntensity: fogIntensity.disabled ? undefined : fogIntensity.valueAsNumber,
             lightning: lightning.checked,

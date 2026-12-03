@@ -1,6 +1,6 @@
 # Doodle Weather
 
-A jQuery plugin for animated rain, snow, fog, and optional lightning over a page or an individual element.
+A jQuery plugin for animated rain, snow, fog, sunlight, moonlight, and optional lightning over a page or an individual element.
 
 ## Quick start
 
@@ -20,9 +20,15 @@ Use `$('body')` for the whole viewport or a selector such as `$('.hero')` to lim
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `effect` | `'rain'` | `'rain'`, `'snow'`, or `'fog'` |
-| `intensity` | `0.5` | Rain and snow density or default opacity in standalone fog mode, from `0` to `1` |
-| `fog` | `false` | Adds a layer of fog to rain or snow |
+| `effect` | `'rain'` | `'rain'`, `'snow'`, `'fog'`, `'sun'`, or `'moon'` |
+| `intensity` | `0.5` | Rain and snow density or default brightness in standalone fog, sunlight, and moonlight modes, from `0` to `1` |
+| `fog` | `false` | Adds a layer of fog to rain, snow, or sunlight |
+| `sunlight` | `false` | Adds warm light to rain, snow, or fog |
+| `sunlightIntensity` | `0.5` with other effects, `intensity` in standalone sunlight mode | Sunlight brightness from `0` to `1` |
+| `sunlightPosition` | `'right'` | Horizontal position of the light near the top edge. Use `'left'`, `'center'`, or `'right'` |
+| `moonlight` | `false` | Adds cool blue light over another effect |
+| `moonlightIntensity` | `0.5` with other effects, `intensity` in standalone moonlight mode | Moonlight brightness from `0` to `1` |
+| `moonlightPosition` | `'right'` | Horizontal position near the top edge. Use `'left'`, `'center'`, or `'right'` |
 | `fogIntensity` | `0.5` with rain or snow, `intensity` in standalone fog mode | Fog opacity from `0` to `1` |
 | `wind` | `0` | Horizontal drift in pixels per second. Negative values blow left, positive values blow right, and `0` is calm. Rain tilts with the wind. Try `400` for a visible rightward slant. Fog moves slowly in the same direction and drifts gently at `0` |
 | `lightning` | `false` | Enables occasional lightning with rain |
@@ -33,10 +39,11 @@ Call the plugin again to replace an existing effect. Call `destroy` before remov
 
 ```js
 $('body').doodleWeather({ effect: 'rain', lightning: true, fog: true, fogIntensity: 0.35 });
-$('.hero').doodleWeather({ effect: 'fog', intensity: 0.6, wind: -250 });
+$('.hero').doodleWeather({ effect: 'fog', intensity: 0.6, wind: -250, sunlight: true, sunlightPosition: 'left' });
+$('.hero').doodleWeather({ effect: 'moon', moonlightIntensity: 0.6, moonlightPosition: 'center' });
 $('.hero').doodleWeather('destroy');
 ```
 
 Animations pause while the tab is hidden and while the system's reduced-motion preference is enabled.
 
-The original `doodleRain()` method remains available as a convenience alias. It accepts `fog`, `fogIntensity`, `lightning`, `lightningFrequency`, `lightningFlash`, `wind` (pixels per second), and `intensity`. The old `strength` setting maps to `intensity` by dividing by 40 when `intensity` is omitted. The original `size` and `sizeKoef` options were retired.
+The original `doodleRain()` method remains available as a convenience alias. It accepts `fog`, `fogIntensity`, `sunlight`, `sunlightIntensity`, `sunlightPosition`, `moonlight`, `moonlightIntensity`, `moonlightPosition`, `lightning`, `lightningFrequency`, `lightningFlash`, `wind` (pixels per second), and `intensity`. The old `strength` setting maps to `intensity` by dividing by 40 when `intensity` is omitted. The original `size` and `sizeKoef` options were retired.

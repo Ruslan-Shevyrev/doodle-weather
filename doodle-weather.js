@@ -3,6 +3,9 @@
 
   const key = 'doodleWeather';
   const defaults = { effect: 'rain', intensity: 0.5, wind: 0, lightning: false, lightningFrequency: 7, lightningFlash: 0.06 };
+  const lightPositions = new Map([['left', 0.07], ['center', 0.5], ['right', 0.93]]);
+  const sunlightColors = ['rgba(255, 229, 164, 0.38)', 'rgba(255, 210, 125, 0.21)', 'rgba(255, 190, 107, 0.07)', 'rgba(255, 190, 107, 0)'];
+  const moonlightColors = ['rgba(207, 226, 255, 0.34)', 'rgba(165, 199, 255, 0.19)', 'rgba(123, 158, 234, 0.06)', 'rgba(123, 158, 234, 0)'];
   const random = (min, max) => min + Math.random() * (max - min);
 
   function createWeather(target, options) {
@@ -16,6 +19,16 @@
     const motion = win.matchMedia('(prefers-reduced-motion: reduce)');
     const snow = options.effect === 'snow';
     const fogOnly = options.effect === 'fog';
+    const sunOnly = options.effect === 'sun';
+    const moonOnly = options.effect === 'moon';
+    const precipitation = options.effect === 'rain' || snow;
+    const lights = [];
+    if ((sunOnly || options.sunlight === true) && options.sunlightIntensity > 0) {
+      lights.push({ intensity: options.sunlightIntensity, position: options.sunlightPosition, colors: sunlightColors });
+    }
+    if ((moonOnly || options.moonlight === true) && options.moonlightIntensity > 0) {
+      lights.push({ intensity: options.moonlightIntensity, position: options.moonlightPosition, colors: moonlightColors });
+    }
     const fogIntensity = fogOnly || options.fog === true ? options.fogIntensity : 0;
     const lightning = options.effect === 'rain' && options.lightning === true && options.lightningFrequency > 0;
     const originalPosition = target.style.position;
@@ -90,8 +103,17 @@
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      for (const light of lights) {
+        const x = width * (lightPositions.get(light.position) ?? lightPositions.get('right'));
+        const y = height * 0.06;
+        const radius = Math.hypot(width, height) * 0.72;
+        light.gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+        [0, 0.24, 0.58, 1].forEach((stop, index) => {
+          light.gradient.addColorStop(stop, light.colors[index]);
+        });
+      }
       particles.length = 0;
-      const count = fogOnly ? 0 : Math.min(650, Math.round(width * height / 1400 * options.intensity));
+      const count = !precipitation ? 0 : Math.min(650, Math.round(width * height / 1400 * options.intensity));
       for (let i = 0; i < count; i++) particles.push(makeParticle(random(0, height)));
       bolt = null;
     }
@@ -226,8 +248,15 @@
       resize();
       ctx.clearRect(0, 0, width, height);
       if (width > 0 && height > 0) {
-        if (!fogOnly) drawParticles(dt);
+        if (precipitation) drawParticles(dt);
         if (fogIntensity > 0) drawFog(dt);
+        for (const light of lights) {
+          ctx.save();
+          ctx.globalAlpha = light.intensity;
+          ctx.fillStyle = light.gradient;
+          ctx.fillRect(0, 0, width, height);
+          ctx.restore();
+        }
         if (lightning) drawLightning(dt);
       }
       frame = win.requestAnimationFrame(tick);
@@ -279,12 +308,18 @@
     }
 
     const options = $.extend({}, defaults, settings);
-    if (!['rain', 'snow', 'fog'].includes(options.effect)) {
-      throw new RangeError('Doodle Weather supports rain, snow, and fog.');
+    if (!['rain', 'snow', 'fog', 'sun', 'moon'].includes(options.effect)) {
+      throw new RangeError('Doodle Weather supports rain, snow, fog, sun, and moon.');
     }
     options.intensity = Number.isFinite(options.intensity)
       ? Math.max(0, Math.min(1, options.intensity))
       : defaults.intensity;
+    options.sunlightIntensity = Number.isFinite(options.sunlightIntensity)
+      ? Math.max(0, Math.min(1, options.sunlightIntensity))
+      : options.effect === 'sun' ? options.intensity : defaults.intensity;
+    options.moonlightIntensity = Number.isFinite(options.moonlightIntensity)
+      ? Math.max(0, Math.min(1, options.moonlightIntensity))
+      : options.effect === 'moon' ? options.intensity : defaults.intensity;
     options.fogIntensity = Number.isFinite(options.fogIntensity)
       ? Math.max(0, Math.min(1, options.fogIntensity))
       : options.effect === 'fog' ? options.intensity : defaults.intensity;
@@ -312,6 +347,12 @@
       wind: options.wind,
       fog: options.fog,
       fogIntensity: options.fogIntensity,
+      sunlight: options.sunlight,
+      sunlightIntensity: options.sunlightIntensity,
+      sunlightPosition: options.sunlightPosition,
+      moonlight: options.moonlight,
+      moonlightIntensity: options.moonlightIntensity,
+      moonlightPosition: options.moonlightPosition,
       lightning: options.lightning,
       lightningFrequency: options.lightningFrequency,
       lightningFlash: options.lightningFlash
