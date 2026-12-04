@@ -54,7 +54,7 @@ $('.hero').doodleWeather('destroy');
 
 Анимация приостанавливается на скрытой вкладке и при включённой системной настройке уменьшения движения.
 
-## Автор
+## Author
 
 <a href="https://github.com/Ruslan-Shevyrev">
 	<img src="https://github.com/Ruslan-Shevyrev/ruslan-shevyrev/blob/main/logo/ruslan-shevyrev-logo-signature-transparent.svg" width="260" alt="Ruslan Shevyrev on GitHub">
