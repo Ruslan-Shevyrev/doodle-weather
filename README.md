@@ -52,9 +52,8 @@ $('.hero').doodleWeather('destroy');
 
 Animations pause while the tab is hidden and while the system's reduced-motion preference is enabled.
 
-<table>
-  <tr>
-    <td valign="center" width="49%"><img src="https://github.com/Ruslan-Shevyrev/Ruslan-Shevyrev/blob/main/logoRS/logo_mini.gif" alt="RS"></td>
-    <td valign="center" width="49%"><img src="https://github.com/Ruslan-Shevyrev/Ruslan-Shevyrev/blob/main/logoRS/logoRS_FULL.png" alt="Ruslan Shevyrev"></td>
-  </tr>
-</table>
+## Author
+
+<a href="https://github.com/Ruslan-Shevyrev">
+	<img src="https://github.com/Ruslan-Shevyrev/ruslan-shevyrev/logo/ruslan-shevyrev-logo-signature-transparent.svg" width="260" alt="Ruslan Shevyrev on GitHub">
+</a>
