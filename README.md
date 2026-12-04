@@ -55,5 +55,5 @@ Animations pause while the tab is hidden and while the system's reduced-motion p
 ## Author
 
 <a href="https://github.com/Ruslan-Shevyrev">
-	<img src="https://github.com/Ruslan-Shevyrev/ruslan-shevyrev/logo/ruslan-shevyrev-logo-signature-transparent.svg" width="260" alt="Ruslan Shevyrev on GitHub">
+	<img src="https://github.com/Ruslan-Shevyrev/ruslan-shevyrev/blob/main/logo/ruslan-shevyrev-logo-signature-transparent.svg" width="260" alt="Ruslan Shevyrev on GitHub">
 </a>
